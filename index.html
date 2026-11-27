@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Calculator">
+<meta name="theme-color" content="#000000">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --gap: 12px;
+    --side: 17px;
+    --w: min(100vw, 430px);
+    --b: calc((var(--w) - 2 * var(--side) - 3 * var(--gap)) / 4);
+    --digit: #333333;
+    --digit-down: #737373;
+    --func: #A5A5A5;
+    --func-down: #D9D9D9;
+    --op: #FF9F0A;
+    --op-down: #FFC78F;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  html, body {
+    height: 100%;
+    background: #000;
+    overscroll-behavior: none;
+    overflow: hidden;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+  .calc {
+    width: var(--w);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: env(safe-area-inset-top, 0px) var(--side) calc(env(safe-area-inset-bottom, 0px) + 10px);
+  }
+  .display {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 0 calc(var(--gap) - 2px) 0 var(--gap);
+    margin-bottom: 6px;
+    overflow: hidden;
+  }
+  #result {
+    font-size: 92px;
+    font-weight: 300;
+    line-height: 1.05;
+    letter-spacing: -1px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    max-width: 100%;
+  }
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(4, var(--b));
+    grid-auto-rows: var(--b);
+    gap: var(--gap);
+    justify-content: center;
+  }
+  button {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    outline: 0;
+    border-radius: calc(var(--b) / 2);
+    font-family: inherit;
+    color: #fff;
+    background: var(--digit);
+    font-size: calc(var(--b) * 0.46);
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.45s ease, color 0.3s ease;
+  }
+  button.down {
+    transition: none;
+  }
+  button.digit.down { background: var(--digit-down); }
+  button.func {
+    background: var(--func);
+    color: #000;
+    font-size: calc(var(--b) * 0.42);
+  }
+  button.func.down { background: var(--func-down); }
+  button.op {
+    background: var(--op);
+    font-size: calc(var(--b) * 0.58);
+    font-weight: 400;
+    padding-bottom: 3px;
+  }
+  button.op.down { background: var(--op-down); }
+  button.op.active {
+    background: #fff;
+    color: var(--op);
+  }
+  button.op.active.down { background: #fff3e0; }
+  button.zero {
+    grid-column: span 2;
+    justify-content: flex-start;
+    padding-left: calc(var(--b) * 0.39);
+  }
+  button svg {
+    width: calc(var(--b) * 0.36);
+    height: calc(var(--b) * 0.36);
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  @media (max-height: 620px) {
+    :root { --gap: 9px; }
+  }
+</style>
+</head>
+<body>
+<div class="calc">
+  <div class="display"><div id="result">0</div></div>
+  <div class="keys">
+    <button class="func" data-k="clear" id="clear">AC</button>
+    <button class="func" data-k="sign" aria-label="Plus minus">
+      <svg viewBox="0 0 24 24" style="width:calc(var(--b)*0.42);height:calc(var(--b)*0.42)"><path d="M6 5h6M9 2v6M5 19h8M16 21l6-18"/></svg>
+    </button>
+    <button class="func" data-k="percent">%</button>
+    <button class="op" data-k="op" data-op="÷">÷</button>
+
+    <button class="digit" data-k="digit" data-d="7">7</button>
+    <button class="digit" data-k="digit" data-d="8">8</button>
+    <button class="digit" data-k="digit" data-d="9">9</button>
+    <button class="op" data-k="op" data-op="×">×</button>
+
+    <button class="digit" data-k="digit" data-d="4">4</button>
+    <button class="digit" data-k="digit" data-d="5">5</button>
+    <button class="digit" data-k="digit" data-d="6">6</button>
+    <button class="op" data-k="op" data-op="−">−</button>
+
+    <button class="digit" data-k="digit" data-d="1">1</button>
+    <button class="digit" data-k="digit" data-d="2">2</button>
+    <button class="digit" data-k="digit" data-d="3">3</button>
+    <button class="op" data-k="op" data-op="+">+</button>
+
+    <button class="digit zero" data-k="digit" data-d="0">0</button>
+    <button class="digit" data-k="dot">.</button>
+    <button class="op" data-k="equals">=</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var resultEl = document.getElementById('result');
+  var clearBtn = document.getElementById('clear');
+  var opBtns = Array.prototype.slice.call(document.querySelectorAll('button.op[data-op]'));
+
+  var MAX_DIGITS = 9;
+
+  // State
+  var display = '0';        // raw string, no commas
+  var prev = null;          // number
+  var op = null;            // '+', '−', '×', '÷'
+  var waiting = false;      // waiting for the next operand
+  var hasInput = false;     // controls AC / C label
+  var lastOp = null;        // for repeated equals
+  var lastOperand = null;
+
+  function compute(a, o, b) {
+    switch (o) {
+      case '+': return a + b;
+      case '−': return a - b;
+      case '×': return a * b;
+      case '÷': return b === 0 ? NaN : a / b;
+    }
+    return b;
+  }
+
+  function toDisplay(n) {
+    if (!isFinite(n) || isNaN(n)) return 'Error';
+    if (n === 0) return '0';
+    var abs = Math.abs(n);
+    if (abs >= 1e9 || abs < 1e-8) {
+      var e = parseFloat(n.toExponential(5)).toExponential();
+      return e.replace('e+', 'e');
+    }
+    var s = String(parseFloat(n.toPrecision(9)));
+    if (s.indexOf('e') !== -1) {
+      s = n.toFixed(8).replace(/0+$/, '').replace(/\.$/, '');
+    }
+    return s;
+  }
+
+  function formatForScreen(s) {
+    if (s === 'Error') return s;
+    if (s.indexOf('e') !== -1) return s;
+    var neg = s.charAt(0) === '-';
+    if (neg) s = s.slice(1);
+    var parts = s.split('.');
+    var intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    var out = intPart;
+    if (parts.length > 1) out += '.' + parts[1];
+    return (neg ? '-' : '') + out;
+  }
+
+  function fit() {
+    var size = 92;
+    resultEl.style.fontSize = size + 'px';
+    var avail = resultEl.parentElement.clientWidth -
+      (parseFloat(getComputedStyle(resultEl.parentElement).paddingLeft) +
+       parseFloat(getComputedStyle(resultEl.parentElement).paddingRight));
+    while (resultEl.scrollWidth > avail && size > 34) {
+      size -= 2;
+      resultEl.style.fontSize = size + 'px';
+    }
+  }
+
+  function render() {
+    resultEl.textContent = formatForScreen(display);
+    clearBtn.textContent = hasInput ? 'C' : 'AC';
+    opBtns.forEach(function (b) {
+      b.classList.toggle('active', waiting && op === b.getAttribute('data-op'));
+    });
+    fit();
+  }
+
+  function digitCount(s) {
+    return s.replace(/[-.]/g, '').length;
+  }
+
+  function inputDigit(d) {
+    if (display === 'Error') allClear();
+    if (waiting) {
+      display = d;
+      waiting = false;
+    } else if (display === '0') {
+      display = d;
+    } else if (display === '-0') {
+      display = '-' + d;
+    } else {
+      if (digitCount(display) >= MAX_DIGITS) return;
+      display += d;
+    }
+    hasInput = true;
+  }
+
+  function inputDot() {
+    if (display === 'Error') allClear();
+    if (waiting) {
+      display = '0.';
+      waiting = false;
+    } else if (display.indexOf('.') === -1 && display.indexOf('e') === -1) {
+      if (digitCount(display) >= MAX_DIGITS) return;
+      display += '.';
+    }
+    hasInput = true;
+  }
+
+  function allClear() {
+    display = '0';
+    prev = null;
+    op = null;
+    waiting = false;
+    hasInput = false;
+    lastOp = null;
+    lastOperand = null;
+  }
+
+  function clear() {
+    if (hasInput) {
+      display = '0';
+      hasInput = false;
+      // keep a pending operator; the operand just got cleared
+      if (op) waiting = false;
+    } else {
+      allClear();
+    }
+  }
+
+  function toggleSign() {
+    if (display === 'Error') return;
+    if (waiting) {
+      display = '-0';
+      waiting = false;
+      hasInput = true;
+      return;
+    }
+    if (display.charAt(0) === '-') display = display.slice(1);
+    else display = '-' + display;
+  }
+
+  function percent() {
+    if (display === 'Error') return;
+    var cur = parseFloat(display);
+    var v;
+    if (op && prev !== null && (op === '+' || op === '−')) {
+      v = prev * cur / 100;
+    } else {
+      v = cur / 100;
+    }
+    display = toDisplay(v);
+    waiting = false;
+    hasInput = true;
+  }
+
+  function operator(o) {
+    if (display === 'Error') return;
+    var cur = parseFloat(display);
+    if (op && !waiting && prev !== null) {
+      var r = compute(prev, op, cur);
+      display = toDisplay(r);
+      prev = isNaN(r) || !isFinite(r) ? null : r;
+      if (display === 'Error') { op = null; waiting = false; return; }
+    } else {
+      prev = cur;
+    }
+    op = o;
+    waiting = true;
+    lastOp = null;
+    lastOperand = null;
+  }
+
+  function equals() {
+    if (display === 'Error') return;
+    var cur = parseFloat(display);
+    var r;
+    if (op && prev !== null) {
+      lastOp = op;
+      lastOperand = cur;
+      r = compute(prev, op, cur);
+    } else if (lastOp !== null) {
+      r = compute(cur, lastOp, lastOperand);
+    } else {
+      return;
+    }
+    display = toDisplay(r);
+    prev = null;
+    op = null;
+    waiting = false;
+    hasInput = false;
+  }
+
+  function handle(btn) {
+    switch (btn.getAttribute('data-k')) {
+      case 'digit':  inputDigit(btn.getAttribute('data-d')); break;
+      case 'dot':    inputDot(); break;
+      case 'clear':  clear(); break;
+      case 'sign':   toggleSign(); break;
+      case 'percent':percent(); break;
+      case 'op':     operator(btn.getAttribute('data-op')); break;
+      case 'equals': equals(); break;
+    }
+    render();
+  }
+
+  // Press handling: fire instantly on touch, animate release like iOS
+  var downBtn = null;
+  document.querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      b.classList.add('down');
+      downBtn = b;
+      handle(b);
+    });
+    var up = function () {
+      b.classList.remove('down');
+    };
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointerleave', up);
+    b.addEventListener('pointercancel', up);
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  });
+
+  // Keyboard support (handy on desktop)
+  document.addEventListener('keydown', function (e) {
+    var k = e.key, sel = null;
+    if (/^[0-9]$/.test(k)) sel = 'button[data-d="' + k + '"]';
+    else if (k === '.' || k === ',') sel = 'button[data-k="dot"]';
+    else if (k === '+') sel = 'button[data-op="+"]';
+    else if (k === '-') sel = 'button[data-op="−"]';
+    else if (k === '*' || k === 'x') sel = 'button[data-op="×"]';
+    else if (k === '/') sel = 'button[data-op="÷"]';
+    else if (k === 'Enter' || k === '=') sel = 'button[data-k="equals"]';
+    else if (k === 'Escape' || k === 'Delete') { allClear(); render(); return; }
+    else if (k === '%') sel = 'button[data-k="percent"]';
+    else if (k === 'Backspace') {
+      if (!waiting && hasInput && display !== 'Error') {
+        display = display.length > 1 && !(display.length === 2 && display[0] === '-')
+          ? display.slice(0, -1) : '0';
+        if (display === '0') hasInput = false;
+        render();
+      }
+      return;
+    }
+    if (sel) {
+      e.preventDefault();
+      var btn = document.querySelector(sel);
+      btn.classList.add('down');
+      handle(btn);
+      setTimeout(function () { btn.classList.remove('down'); }, 90);
+    }
+  });
+
+  // Block pinch / double-tap zoom and rubber-banding
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function () { setTimeout(fit, 100); });
+
+  render();
+})();
+</script>
+</body>
+</html>
